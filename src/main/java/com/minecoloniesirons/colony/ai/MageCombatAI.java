@@ -2,8 +2,10 @@ package com.minecoloniesirons.colony.ai;
 
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.ITickRateStateMachine;
+import com.minecolonies.api.entity.citizen.Skill;
 import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.api.research.IResearchEffectManager;
+import com.minecolonies.api.util.ItemStackUtils;
 import com.minecolonies.core.entity.ai.workers.guard.AbstractEntityAIGuard;
 import com.minecolonies.core.entity.ai.workers.guard.RangeCombatAI;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
@@ -15,6 +17,7 @@ import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
+import io.redspace.ironsspellbooks.api.spells.CastType;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.api.spells.SpellSlot;
 import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
@@ -29,10 +32,19 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import com.minecolonies.core.entity.pathfinding.PathingOptions;
+import com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate;
+import com.minecolonies.core.entity.pathfinding.pathjobs.PathJobMoveAwayFromLocation;
+import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Mage Combat AI: Maintains tactical ranged distance (8-16 blocks),
@@ -53,6 +65,50 @@ public class MageCombatAI extends RangeCombatAI {
     public static final ResourceLocation EFFECT_MAGE_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_2");
     public static final ResourceLocation EFFECT_MAGE_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_3");
     public static final ResourceLocation EFFECT_MAGE_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_4");
+    public static final ResourceLocation MAGE_FOCUS_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath("minecolonies_irons", "mage_focus_damage_bonus");
+
+    // 5 Tiers of Innate Spells (unlocked by colony research, castable without scrolls)
+    public static final List<Supplier<AbstractSpell>> TIER_1_SPELLS = List.of(
+            SpellRegistry.MAGIC_MISSILE_SPELL,
+            SpellRegistry.FIREBOLT_SPELL,
+            SpellRegistry.ICICLE_SPELL,
+            SpellRegistry.FIRECRACKER_SPELL,
+            SpellRegistry.VOLT_STRIKE_SPELL
+    );
+
+    public static final List<Supplier<AbstractSpell>> TIER_2_SPELLS = List.of(
+            SpellRegistry.RAY_OF_FROST_SPELL,
+            SpellRegistry.GUIDING_BOLT_SPELL,
+            SpellRegistry.ICE_SPIKES_SPELL,
+            SpellRegistry.BALL_LIGHTNING_SPELL,
+            SpellRegistry.HEAL_SPELL,
+            SpellRegistry.OAKSKIN_SPELL
+    );
+
+    public static final List<Supplier<AbstractSpell>> TIER_3_SPELLS = List.of(
+            SpellRegistry.BLOOD_NEEDLES_SPELL,
+            SpellRegistry.ICE_TOMB_SPELL,
+            SpellRegistry.FLAMING_BARRAGE_SPELL,
+            SpellRegistry.ECHOING_STRIKES_SPELL,
+            SpellRegistry.GLUTTONY_SPELL,
+            SpellRegistry.TOUCH_DIG
+    );
+
+    public static final List<Supplier<AbstractSpell>> TIER_4_SPELLS = List.of(
+            SpellRegistry.CHAIN_LIGHTNING_SPELL,
+            SpellRegistry.LOB_CREEPER_SPELL,
+            SpellRegistry.BLOOD_SLASH_SPELL,
+            SpellRegistry.WITHER_SKULL_SPELL,
+            SpellRegistry.SPIDER_ASPECT_SPELL
+    );
+
+    public static final List<Supplier<AbstractSpell>> TIER_5_SPELLS = List.of(
+            SpellRegistry.SUNBEAM_SPELL,
+            SpellRegistry.FROSTBITE_SPELL,
+            SpellRegistry.LIGHTNING_BOLT_SPELL,
+            SpellRegistry.ELDRITCH_BLAST_SPELL,
+            SpellRegistry.ABYSSAL_SHROUD_SPELL
+    );
 
     private int spellCycleIndex = 0;
     private long lastTickTime = 0;
@@ -99,6 +155,7 @@ public class MageCombatAI extends RangeCombatAI {
 
         // Check if citizen has enough mana for at least baseline casting
         updateMana(10);
+        updateSpellPowerModifier();
         MagicData magicData = MagicData.getPlayerMagicData(this.user);
         return magicData.getMana() >= 8.0F;
     }
@@ -106,16 +163,23 @@ public class MageCombatAI extends RangeCombatAI {
     /**
      * Updates and regenerates the citizen's individual Mana pool using Iron's Spells attributes.
      * Items, staves, robes, curios, and potion effects naturally modify MAX_MANA and MANA_REGEN.
+     * Citizen's Skill.Mana scales Max Mana (+10 per level), and Skill.Focus scales Mana Regen (+5% per level).
      */
     public void updateMana(int elapsedTicks) {
         if (this.user == null) return;
         MagicData magicData = MagicData.getPlayerMagicData(this.user);
-        float maxMana = (float) this.user.getAttributeValue(AttributeRegistry.MAX_MANA);
-        float regen = (float) this.user.getAttributeValue(AttributeRegistry.MANA_REGEN);
+        float baseMax = (float) this.user.getAttributeValue(AttributeRegistry.MAX_MANA);
+        float baseRegen = (float) this.user.getAttributeValue(AttributeRegistry.MANA_REGEN);
 
-        if (maxMana <= 0.0F) {
-            maxMana = 100.0F;
+        int manaSkill = 1;
+        int focusSkill = 1;
+        if (this.user.getCitizenData() != null && this.user.getCitizenData().getCitizenSkillHandler() != null) {
+            manaSkill = Math.max(1, this.user.getCitizenData().getCitizenSkillHandler().getLevel(Skill.Mana));
+            focusSkill = Math.max(1, this.user.getCitizenData().getCitizenSkillHandler().getLevel(Skill.Focus));
         }
+
+        float maxMana = (baseMax <= 0.0F ? 100.0F : baseMax) + ((manaSkill - 1) * 10.0F);
+        float regen = (baseRegen <= 0.0F ? 1.0F : baseRegen) + ((focusSkill - 1) * 0.05F);
 
         if (magicData.getMana() <= 0.0F) {
             magicData.setMana(maxMana);
@@ -205,13 +269,14 @@ public class MageCombatAI extends RangeCombatAI {
     }
 
     /**
-     * Equips Iron's Spells magic robes and armor from citizen inventory.
-     * Unlocked strictly at Research Tier 2+ (Arcane Repository).
+     * Equips magic robes (Wizard robes / spell power robes) or standard armor from citizen inventory.
+     * Mages strictly prioritize Magic Robes that give Mana / Spell Power over standard armor.
+     * If no robes are available, they equip standard armor matching their tier so they are never unarmored.
+     * Uses transferArmorToSlot so items properly move from inventory to armor slots and appear in GUI.
      */
     public void equipMageRobes() {
         if (this.user == null) return;
         int maxTier = getMaxAllowedTier();
-        if (maxTier < 2) return;
 
         var inv = this.user.getInventoryCitizen();
         EquipmentSlot[] armorSlots = new EquipmentSlot[]{
@@ -222,30 +287,66 @@ public class MageCombatAI extends RangeCombatAI {
         };
 
         for (EquipmentSlot slot : armorSlots) {
-            ItemStack current = this.user.getItemBySlot(slot);
-            int currentRobeTier = ModIronsEquipmentTypes.isRobeItemForSlot(current, slot)
-                    ? ModIronsEquipmentTypes.getRobeTier(current) : 0;
+            ItemStack current = inv.getArmorInSlot(slot);
+            if (current == null || current.isEmpty()) {
+                current = this.user.getItemBySlot(slot);
+            }
 
+            int currentScore = getArmorScore(current, slot, maxTier);
             int bestSlot = -1;
-            int bestTier = currentRobeTier;
+            int bestScore = currentScore;
 
             for (int i = 0; i < inv.getSlots(); i++) {
-                ItemStack stack = inv.getStackInSlot(i);
-                if (stack.isEmpty()) continue;
-                if (!ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) continue;
+                ItemStack candidate = inv.getStackInSlot(i);
+                if (candidate.isEmpty()) continue;
 
-                int tier = ModIronsEquipmentTypes.getRobeTier(stack);
-                if (tier <= maxTier && tier > bestTier) {
-                    bestTier = tier;
+                int score = getArmorScore(candidate, slot, maxTier);
+                if (score > bestScore) {
+                    bestScore = score;
                     bestSlot = i;
                 }
             }
 
             if (bestSlot != -1) {
-                ItemStack newArmor = inv.getStackInSlot(bestSlot);
-                this.user.setItemSlot(slot, newArmor);
+                inv.transferArmorToSlot(slot, bestSlot);
+                ItemStack newlyEquipped = inv.getArmorInSlot(slot);
+                this.user.setItemSlot(slot, newlyEquipped);
             }
         }
+    }
+
+    /**
+     * Calculates an armor priority score:
+     * - Magic Robes / Mana Armor: 1000 + (tier * 100) + mana/spell bonus (always prioritized over vanilla/metal armor)
+     * - Standard Armor: tier * 10 + defense (fallback when no magic robe is owned)
+     */
+    public int getArmorScore(ItemStack stack, EquipmentSlot slot, int maxAllowedTier) {
+        if (stack == null || stack.isEmpty()) return 0;
+
+        // Check if item fits the target slot
+        if (stack.getItem() instanceof ArmorItem armorItem) {
+            if (armorItem.getEquipmentSlot() != slot) return 0;
+        } else if (!ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) {
+            return 0;
+        }
+
+        // Priority 1: Magic Robes / Mana armor (Score: 1000+)
+        if (ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) {
+            int robeTier = ModIronsEquipmentTypes.getRobeTier(stack);
+            int manaBonus = ModIronsEquipmentTypes.getManaAndSpellScoreBonus(stack);
+            if (robeTier <= Math.max(2, maxAllowedTier)) {
+                return 1000 + (robeTier * 100) + manaBonus;
+            }
+            return 0;
+        }
+
+        // Priority 2: Standard Armor (Leather, Gold, Chain, Iron, Diamond, Netherite)
+        int armorLevel = ItemStackUtils.getArmorLevel(stack);
+        if (armorLevel <= maxAllowedTier) {
+            int defense = (stack.getItem() instanceof ArmorItem a) ? a.getDefense() : 0;
+            return Math.max(1, (armorLevel * 10) + defense);
+        }
+        return 0;
     }
 
     public MageRobeSchool getActiveRobeSchool() {
@@ -284,20 +385,118 @@ public class MageCombatAI extends RangeCombatAI {
 
     public int getMaxAllowedTier() {
         if (this.user == null) return 1;
+        int buildingLevel = 1;
+        if (this.user.getCitizenData() != null && this.user.getCitizenData().getWorkBuilding() != null) {
+            buildingLevel = Math.max(1, this.user.getCitizenData().getWorkBuilding().getBuildingLevel());
+        }
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return 1;
+        if (colony == null) return buildingLevel;
+
+        int researchTier = 1;
+        IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
+        if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_5) > 0) researchTier = 5;
+        else if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_4) > 0) researchTier = 4;
+        else if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_3) > 0) researchTier = 3;
+        else if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_2) > 0) researchTier = 2;
+
+        return Math.max(buildingLevel, researchTier);
+    }
+
+    public int getUnlockedSpellTier() {
+        return getMaxAllowedTier();
+    }
+
+    public List<AbstractSpell> getInnateSpellsForTier(int tier) {
+        List<AbstractSpell> list = new ArrayList<>();
+        addSpells(list, TIER_1_SPELLS);
+        if (tier >= 2) addSpells(list, TIER_2_SPELLS);
+        if (tier >= 3) addSpells(list, TIER_3_SPELLS);
+        if (tier >= 4) addSpells(list, TIER_4_SPELLS);
+        if (tier >= 5) addSpells(list, TIER_5_SPELLS);
+        return list;
+    }
+
+    private static void addSpells(List<AbstractSpell> list, List<Supplier<AbstractSpell>> suppliers) {
+        for (Supplier<AbstractSpell> s : suppliers) {
+            if (s != null && s.get() != null) {
+                list.add(s.get());
+            }
+        }
+    }
+
+    public float getResearchSpellPowerBonus() {
+        if (this.user == null) return 0.0F;
+        IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
+        if (colony == null) return 0.0F;
 
         IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
-        if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_5) > 0) return 5;
-        if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_4) > 0) return 4;
-        if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_3) > 0) return 3;
-        if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_2) > 0) return 2;
-        return 1;
+        float bonus = 0.0F;
+        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_1) > 0) bonus += 0.10F;
+        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_2) > 0) bonus += 0.10F;
+        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_3) > 0) bonus += 0.10F;
+        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_4) > 0) bonus += 0.10F;
+        return bonus;
+    }
+
+    public void updateSpellPowerModifier() {
+        if (this.user == null) return;
+        var attr = this.user.getAttribute(AttributeRegistry.SPELL_POWER);
+        if (attr == null) return;
+
+        float bonus = getResearchSpellPowerBonus();
+        attr.removeModifier(MAGE_FOCUS_MODIFIER_ID);
+        if (bonus > 0.0F) {
+            attr.addPermanentModifier(new AttributeModifier(
+                    MAGE_FOCUS_MODIFIER_ID,
+                    bonus,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+            ));
+        }
     }
 
     @Override
     protected double getAttackDistance() {
-        return 16.0D;
+        return 18.0D;
+    }
+
+    @Override
+    protected PathResult moveInAttackPosition(LivingEntity target) {
+        if (this.user == null || target == null || !target.isAlive()) {
+            return null;
+        }
+
+        double distSq = this.user.distanceToSqr(target);
+        boolean hasLos = this.user.getSensing().hasLineOfSight(target);
+
+        // 1. KITING: If enemy gets dangerously close (< 8 blocks, distSq < 64.0),
+        // Mage immediately kites backward to maintain safe spellcasting distance!
+        if (distSq < 64.0D) {
+            int followRange = (int) this.user.getAttributeValue(Attributes.FOLLOW_RANGE);
+            PathJobMoveAwayFromLocation pathJob = new PathJobMoveAwayFromLocation(
+                    this.user.level(),
+                    this.user.blockPosition(),
+                    target.blockPosition(),
+                    12,
+                    followRange,
+                    this.user
+            );
+            PathingOptions options = new PathingOptions();
+            options.setEnterDoors(true);
+            pathJob.setPathingOptions(options);
+            return ((MinecoloniesAdvancedPathNavigate) this.user.getNavigation())
+                    .setPathJob(pathJob, null, getCombatMovementSpeed(), true);
+        }
+
+        // 2. TACTICAL HOLD: If in comfortable casting range (8 - 18 blocks) AND has line of sight,
+        // STOP moving completely! Do NOT charge into melee!
+        if (distSq <= 324.0D && hasLos) {
+            this.user.getNavigation().stop();
+            return null;
+        }
+
+        // 3. RE-ENGAGE: Target is too far (> 18 blocks) or obscured behind walls,
+        // navigate to an open firing position using standard ranged pathing.
+        return super.moveInAttackPosition(target);
     }
 
     @Override
@@ -339,6 +538,7 @@ public class MageCombatAI extends RangeCombatAI {
 
         // 1. Equip gear and verify spellbook is equipped
         equipMageGear();
+        updateSpellPowerModifier();
         ItemStack spellBook = getEquippedSpellBook();
         if (spellBook.isEmpty()) {
             return; // Cannot cast without a Spell Book!
@@ -358,6 +558,11 @@ public class MageCombatAI extends RangeCombatAI {
         this.user.setYBodyRot(yaw);
         this.user.setXRot(pitch);
 
+        // Hold ground while casting from range so Mage doesn't slide forward into melee
+        if (this.user.distanceToSqr(target) <= 324.0D && this.user.getSensing().hasLineOfSight(target)) {
+            this.user.getNavigation().stop();
+        }
+
         // 3. Update individual citizen mana and active cooldowns
         long now = this.user.level().getGameTime();
         int elapsed = (int) Math.max(1, Math.min(60, now - this.lastTickTime));
@@ -366,35 +571,75 @@ public class MageCombatAI extends RangeCombatAI {
 
         MagicData magicData = MagicData.getPlayerMagicData(this.user);
 
-        // 4. Select spell: strictly from inscribed spells in equipped Spell Book
+        // 4. Select spell: Inherent research spells (no scrolls required) + inscribed spells in equipped Spell Book
+        int unlockedSpellTier = getUnlockedSpellTier();
+        List<AbstractSpell> innateSpells = getInnateSpellsForTier(unlockedSpellTier);
+
         ISpellContainer container = ISpellContainer.get(spellBook);
-        List<SpellSlot> activeSpells = (container != null) ? container.getActiveSpells() : List.of();
+        List<SpellSlot> inscribedSpells = (container != null) ? container.getActiveSpells() : List.of();
 
-        AbstractSpell spellToCast;
-        int spellLevel;
+        // Calculate casting level based on unlocked tier and citizen Mana skill
+        int citizenManaLevel = 1;
+        if (this.user.getCitizenData() != null && this.user.getCitizenData().getCitizenSkillHandler() != null) {
+            citizenManaLevel = this.user.getCitizenData().getCitizenSkillHandler().getLevel(Skill.Mana);
+        }
+        int skillBonus = Math.max(0, citizenManaLevel / 10);
+        int defaultCastLevel = Math.max(1, unlockedSpellTier + skillBonus);
 
-        if (activeSpells.isEmpty()) {
-            // Baseline spell: Magic Missile LV1 (castable by any Mage with a Spell Book)
-            spellToCast = SpellRegistry.MAGIC_MISSILE_SPELL.get();
-            spellLevel = 1;
+        record SpellCandidate(AbstractSpell spell, int level) {}
+        List<SpellCandidate> candidates = new ArrayList<>();
+
+        // Inscribed scrolls from the book (if any)
+        for (SpellSlot slot : inscribedSpells) {
+            if (isSpellSafeForCitizen(slot.getSpell())) {
+                candidates.add(new SpellCandidate(slot.getSpell(), slot.getLevel()));
+            }
+        }
+
+        // Innate unlocked spells from research
+        for (AbstractSpell innate : innateSpells) {
+            if (isSpellSafeForCitizen(innate)) {
+                boolean alreadyInscribed = candidates.stream().anyMatch(c -> c.spell().equals(innate));
+                if (!alreadyInscribed) {
+                    int clampedLevel = Math.min(innate.getMaxLevel(), defaultCastLevel);
+                    candidates.add(new SpellCandidate(innate, clampedLevel));
+                }
+            }
+        }
+
+        if (candidates.isEmpty()) {
+            candidates.add(new SpellCandidate(SpellRegistry.MAGIC_MISSILE_SPELL.get(), 1));
+        }
+
+        // Filter for ready candidates (not on cooldown AND enough mana)
+        List<SpellCandidate> readyCandidates = new ArrayList<>();
+        for (SpellCandidate cand : candidates) {
+            if (!magicData.getPlayerCooldowns().isOnCooldown(cand.spell())
+                    && magicData.getMana() >= cand.spell().getManaCost(cand.level())) {
+                readyCandidates.add(cand);
+            }
+        }
+
+        SpellCandidate chosen = null;
+        if (!readyCandidates.isEmpty()) {
+            chosen = readyCandidates.get(Math.abs(this.spellCycleIndex++) % readyCandidates.size());
         } else {
-            // Select inscribed spell from book (skip spells currently on cooldown if possible)
-            SpellSlot chosenSlot = null;
-            for (int i = 0; i < activeSpells.size(); i++) {
-                SpellSlot slot = activeSpells.get((this.spellCycleIndex + i) % activeSpells.size());
-                if (!magicData.getPlayerCooldowns().isOnCooldown(slot.getSpell())) {
-                    chosenSlot = slot;
-                    this.spellCycleIndex = (this.spellCycleIndex + i + 1) % activeSpells.size();
+            // Check if any candidate has enough mana
+            for (SpellCandidate cand : candidates) {
+                if (magicData.getMana() >= cand.spell().getManaCost(cand.level())) {
+                    chosen = cand;
                     break;
                 }
             }
-            if (chosenSlot == null) {
-                chosenSlot = activeSpells.get(this.spellCycleIndex % activeSpells.size());
-                this.spellCycleIndex = (this.spellCycleIndex + 1) % activeSpells.size();
-            }
-            spellToCast = chosenSlot.getSpell();
-            spellLevel = chosenSlot.getLevel();
         }
+
+        if (chosen == null) {
+            // Insufficient mana for any spell! Wait for regeneration
+            return;
+        }
+
+        AbstractSpell spellToCast = chosen.spell();
+        int spellLevel = chosen.level();
 
         // 5. Mana verification
         int manaCost = spellToCast.getManaCost(spellLevel);
@@ -422,9 +667,77 @@ public class MageCombatAI extends RangeCombatAI {
             int effectiveCooldown = (int) (baseCooldown * Math.max(0.2D, 1.0D - (cdr * 0.01D)));
             magicData.getPlayerCooldowns().addCooldown(spellToCast, effectiveCooldown);
 
+            // Grant XP towards citizen's Mana skill upon successful casting
+            if (this.user.getCitizenData() != null && this.user.getCitizenData().getCitizenSkillHandler() != null) {
+                this.user.getCitizenData().getCitizenSkillHandler().addXpToSkill(Skill.Mana, 1.0, this.user.getCitizenData());
+            }
+
             // Apply Robe School specific bonuses
             applyRobeSchoolBonuses(serverLevel, target);
         }
+    }
+
+    /**
+     * Validates whether a spell is safe, functional, and non-destructive for AI citizen mages.
+     * Restricts to instant projectile and targeted damage spells (similar to Golem Magicka),
+     * preventing civil wars from summons, broken recast/long-channeling spells, and colony damage.
+     */
+    public static boolean isSpellSafeForCitizen(AbstractSpell spell) {
+        if (spell == null || !spell.isEnabled()) {
+            return false;
+        }
+
+        // 1. Only allow INSTANT cast spells!
+        // Continuous channeling and Long charge spells cannot be properly executed by a single AI onCast call.
+        if (spell.getCastType() != CastType.INSTANT) {
+            return false;
+        }
+
+        String spellId = spell.getSpellId().toLowerCase();
+        String className = spell.getClass().getSimpleName().toLowerCase();
+
+        // 2. Reject Summon spells: Summoned entities (Zombies, Vexes, Polar Bears, etc.) are targeted as
+        // hostile Monsters by MineColonies guards, leading to colony infighting and friendly fire casualties.
+        if (spellId.contains("summon") || spellId.contains("raise_dead") || spellId.contains("raise_hell")
+                || spellId.contains("minion") || className.contains("summon") || className.contains("raisedead")) {
+            return false;
+        }
+
+        // 3. Reject Recast spells & ground-anchor walls (e.g. Wall of Fire):
+        // These require player multi-clicks and ServerPlayer context which AI cannot provide.
+        if (spellId.contains("wall_of_fire") || spellId.contains("portal") || spellId.contains("planar_sight")
+                || className.contains("walloffire") || className.contains("portal")) {
+            return false;
+        }
+
+        // 4. Reject destructive AOE / colony hazard spells: Black holes, earthquakes, etc.
+        if (spellId.contains("black_hole") || spellId.contains("earthquake")) {
+            return false;
+        }
+
+        // 5. Reject mobility / dash / step / teleport / flight spells:
+        // These disrupt citizen guard positioning, causing them to jump/teleport off guard towers or out of colony bounds.
+        if (spellId.contains("dash") || spellId.contains("step") || spellId.contains("charge")
+                || spellId.contains("ascension") || spellId.contains("teleport") || spellId.contains("angel_wings")
+                || spellId.contains("shadow_slash")
+                || className.contains("dash") || className.contains("step") || className.contains("charge")
+                || className.contains("ascension") || className.contains("teleport") || className.contains("angelwings")
+                || className.contains("shadowslash")) {
+            return false;
+        }
+
+        // 6. Reject melee, defensive utility, self-harm, or blood sacrifice spells:
+        // Counterspell, Evasion, Shield, Scapegoat, Devour, Heartstop, Acupuncture, Sacrifice, Spectral Hammer
+        if (spellId.contains("counterspell") || spellId.contains("evasion") || spellId.contains("shield")
+                || spellId.contains("scapegoat") || spellId.contains("devour") || spellId.contains("heartstop")
+                || spellId.contains("acupuncture") || spellId.contains("sacrifice") || spellId.contains("spectral_hammer")
+                || className.contains("counterspell") || className.contains("evasion") || className.contains("shield")
+                || className.contains("scapegoat") || className.contains("devour") || className.contains("heartstop")
+                || className.contains("acupuncture") || className.contains("sacrifice") || className.contains("spectralhammer")) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

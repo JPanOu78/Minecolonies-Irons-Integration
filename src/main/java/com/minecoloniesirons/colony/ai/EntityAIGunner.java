@@ -21,6 +21,8 @@ import com.minecoloniesirons.colony.equipment.ModIronsEquipmentTypes;
 import com.minecoloniesirons.colony.jobs.JobGunner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Predicate;
@@ -112,6 +114,8 @@ public class EntityAIGunner extends AbstractEntityAIGuard<JobGunner, AbstractBui
     protected void atBuildingActions() {
         super.atBuildingActions();
 
+        autoEquipGunnerArmor();
+
         if (this.combatAI != null) {
             this.combatAI.equipFirearmGear();
         }
@@ -146,8 +150,61 @@ public class EntityAIGunner extends AbstractEntityAIGuard<JobGunner, AbstractBui
             s += " bullet";
         }
         this.worker.setRenderMetadata(s);
+        autoEquipGunnerArmor();
         if (this.combatAI != null) {
             this.combatAI.equipFirearmGear();
+        }
+    }
+
+    @Override
+    public void equipInventoryArmor() {
+        super.equipInventoryArmor();
+        autoEquipGunnerArmor();
+    }
+
+    /**
+     * Equips best valid armor from citizen inventory matching allowed building tier.
+     * Prevents Gunner from holding armor in generic inventory without wearing it.
+     */
+    public void autoEquipGunnerArmor() {
+        if (this.worker == null) return;
+        var inv = this.worker.getInventoryCitizen();
+        if (inv == null) return;
+
+        int maxAllowedBuildingLevel = this.building != null ? this.building.getBuildingLevelEquivalent() : 1;
+        EquipmentSlot[] armorSlots = new EquipmentSlot[]{
+                EquipmentSlot.HEAD,
+                EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS,
+                EquipmentSlot.FEET
+        };
+
+        for (EquipmentSlot slot : armorSlots) {
+            ItemStack current = inv.getArmorInSlot(slot);
+            int currentLevel = (current != null && !current.isEmpty()) ? ItemStackUtils.getArmorLevel(current) : -1;
+
+            int bestSlot = -1;
+            int bestLevel = currentLevel;
+
+            for (int i = 0; i < inv.getSlots(); i++) {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (stack.isEmpty()) continue;
+                if (ModIronsEquipmentTypes.isMagicArmor(stack)) continue; // Gunners never wear magic robes
+
+                if (stack.getItem() instanceof ArmorItem armorItem && armorItem.getEquipmentSlot() == slot) {
+                    int level = ItemStackUtils.getArmorLevel(stack);
+                    if (level <= maxAllowedBuildingLevel && level > bestLevel) {
+                        bestLevel = level;
+                        bestSlot = i;
+                    }
+                }
+            }
+
+            if (bestSlot != -1) {
+                inv.transferArmorToSlot(slot, bestSlot);
+                ItemStack newlyEquipped = inv.getArmorInSlot(slot);
+                this.worker.setItemSlot(slot, newlyEquipped);
+            }
         }
     }
 

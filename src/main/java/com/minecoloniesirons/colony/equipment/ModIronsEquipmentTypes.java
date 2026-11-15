@@ -9,9 +9,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -159,11 +161,21 @@ public final class ModIronsEquipmentTypes {
     public static boolean isSpellBook(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stack.is(TAG_CURIOS_SPELLBOOK)) return true;
-        if (ISpellContainer.isSpellContainer(stack)) return true;
+        if (net.neoforged.fml.ModList.get().isLoaded("irons_spellbooks")) {
+            try {
+                if (SpellbooksCompat.isSpellContainer(stack)) return true;
+            } catch (Throwable ignored) {}
+        }
         ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (!key.getNamespace().equals("irons_spellbooks")) return false;
         String path = key.getPath();
         return path.endsWith("_spell_book") || path.equals("wimpy_spell_book");
+    }
+
+    private static class SpellbooksCompat {
+        static boolean isSpellContainer(ItemStack stack) {
+            return ISpellContainer.isSpellContainer(stack);
+        }
     }
 
     /**
@@ -240,16 +252,108 @@ public final class ModIronsEquipmentTypes {
     }
 
     /**
-     * Checks if the stack is a valid magic robe or mage armor piece from Iron's Spells 'n Spellbooks.
+     * Checks if the stack has any attribute modifiers that grant Mana or Spell Power.
+     */
+    public static boolean hasManaOrSpellAttribute(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        try {
+            ItemAttributeModifiers modifiers = stack.getAttributeModifiers();
+            if (modifiers != null) {
+                for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
+                    if (entry.modifier().amount() <= 0) continue;
+                    var keyOpt = entry.attribute().unwrapKey();
+                    if (keyOpt.isPresent()) {
+                        ResourceLocation attrId = keyOpt.get().location();
+                        String namespace = attrId.getNamespace();
+                        String path = attrId.getPath();
+                        if (namespace.equals("irons_spellbooks")
+                                || path.contains("mana")
+                                || path.contains("spell_power")
+                                || path.contains("cast_time")
+                                || path.contains("cooldown_reduction")) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * Returns a numeric score bonus based on the item's Mana and Spell Power attribute modifiers.
+     */
+    public static int getManaAndSpellScoreBonus(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        int bonus = 0;
+        try {
+            ItemAttributeModifiers modifiers = stack.getAttributeModifiers();
+            if (modifiers != null) {
+                for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
+                    double amount = entry.modifier().amount();
+                    if (amount <= 0) continue;
+                    var keyOpt = entry.attribute().unwrapKey();
+                    if (keyOpt.isPresent()) {
+                        ResourceLocation attrId = keyOpt.get().location();
+                        String path = attrId.getPath();
+                        if (path.contains("max_mana")) {
+                            bonus += (int) Math.round(amount);
+                        } else if (path.contains("mana_regen") || path.contains("spell_power")
+                                || path.contains("cooldown") || path.contains("cast_time")) {
+                            bonus += (int) Math.round(amount * 500.0);
+                        } else if (attrId.getNamespace().equals("irons_spellbooks")) {
+                            bonus += (int) Math.round(amount * 200.0);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return bonus;
+    }
+
+    /**
+     * Checks if the stack is considered Magic Armor (from Iron's Spells or providing Mana / Spell Power).
+     * Used to prevent non-Mage guards from requesting or equipping magic robes.
+     */
+    public static boolean isMagicArmor(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (isRobeItem(stack)) return true;
+
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (key.getNamespace().equals("irons_spellbooks")) {
+            String path = key.getPath();
+            if (path.contains("armor") || path.contains("robe") || path.contains("hat")
+                    || path.contains("hood") || path.contains("boots") || path.contains("helmet")
+                    || path.contains("chestplate") || path.contains("leggings") || path.contains("crown")) {
+                return true;
+            }
+        }
+
+        if (stack.getItem() instanceof ArmorItem && hasManaOrSpellAttribute(stack)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks if the stack is a valid magic robe or mage armor piece from Iron's Spells 'n Spellbooks
+     * or any ArmorItem that boosts Mana / Spell Power.
      */
     public static boolean isRobeItem(ItemStack stack) {
         if (stack.isEmpty()) return false;
         ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (!key.getNamespace().equals("irons_spellbooks")) return false;
-        String path = key.getPath();
-        return path.endsWith("_helmet") || path.endsWith("_chestplate")
-                || path.endsWith("_leggings") || path.endsWith("_boots")
-                || path.endsWith("_hat") || path.endsWith("_crown");
+        if (key.getNamespace().equals("irons_spellbooks")) {
+            String path = key.getPath();
+            if (path.endsWith("_helmet") || path.endsWith("_chestplate")
+                    || path.endsWith("_leggings") || path.endsWith("_boots")
+                    || path.endsWith("_hat") || path.endsWith("_crown")) {
+                return true;
+            }
+        }
+        return stack.getItem() instanceof ArmorItem && hasManaOrSpellAttribute(stack);
     }
 
     /**
@@ -257,6 +361,9 @@ public final class ModIronsEquipmentTypes {
      */
     public static boolean isRobeItemForSlot(ItemStack stack, EquipmentSlot slot) {
         if (!isRobeItem(stack)) return false;
+        if (stack.getItem() instanceof ArmorItem armorItem) {
+            return armorItem.getEquipmentSlot() == slot;
+        }
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         return switch (slot) {
             case HEAD -> path.endsWith("_helmet") || path.endsWith("_hat") || path.endsWith("_crown");
@@ -268,8 +375,12 @@ public final class ModIronsEquipmentTypes {
     }
 
     /**
-     * Returns the armor tier of the robe (Tier 2 to 5).
-     * Level 2 research unlocks Tier 2 robes.
+     * Returns the armor tier of the robe (Tier 1 to 5).
+     * Tier 1: Wandering Magician, Pumpkin
+     * Tier 2: Wizard Robe, Tarnished Crown, Speed Boots
+     * Tier 3: School Robes (Pyromancer, Cryomancer, Electromancer, Priest)
+     * Tier 4: Boss / Advanced Robes (Cultist, Plagued, Shadowwalker, Archevoker, Infernal, Paladin)
+     * Tier 5: Netherite Battlemage
      */
     public static int getRobeTier(ItemStack stack) {
         if (!isRobeItem(stack)) return 0;
@@ -279,7 +390,8 @@ public final class ModIronsEquipmentTypes {
                 || path.contains("archevoker") || path.contains("infernal") || path.contains("paladin")) return 4;
         if (path.contains("pyromancer") || path.contains("cryomancer") || path.contains("electromancer")
                 || path.contains("priest")) return 3;
-        // Tier 2: wandering_magician, wizard, pumpkin, tarnished, speed_boots
+        if (path.contains("wizard") || path.contains("tarnished") || path.contains("speed_boots")) return 2;
+        if (path.contains("wandering_magician") || path.contains("pumpkin")) return 1;
         return 2;
     }
 

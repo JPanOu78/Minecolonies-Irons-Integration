@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.minecoloniesirons.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "GuardGearMixin",
+    "EquipmentTypeEntryMixin",
+    "AbstractEntityAIFightMixin"
+  ],
+  "client": [
+    "WindowHireWorkerMixin",
+    "CitizenArmorLayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

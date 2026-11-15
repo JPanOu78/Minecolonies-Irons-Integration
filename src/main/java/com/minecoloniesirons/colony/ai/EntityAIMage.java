@@ -40,19 +40,23 @@ public class EntityAIMage extends AbstractEntityAIGuard<JobMage, AbstractBuildin
     }
 
     /**
-     * Determines maximum allowed spell focus tier (1 to 5) based on colony's unlocked research.
+     * Determines maximum allowed equipment/armor tier (1 to 5) based on both the Guard Tower
+     * building level and the colony's unlocked University research.
      */
     public int getMaxAllowedTier() {
-        if (this.worker == null) return 1;
+        int buildingLevel = (this.building != null) ? Math.max(1, this.building.getBuildingLevel()) : 1;
+        if (this.worker == null) return buildingLevel;
         IColony colony = this.worker.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return 1;
+        if (colony == null) return buildingLevel;
 
+        int researchTier = 1;
         IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
-        if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_5) > 0) return 5;
-        if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_4) > 0) return 4;
-        if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_3) > 0) return 3;
-        if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_2) > 0) return 2;
-        return 1;
+        if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_5) > 0) researchTier = 5;
+        else if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_4) > 0) researchTier = 4;
+        else if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_3) > 0) researchTier = 3;
+        else if (rem.getEffectStrength(MageCombatAI.EFFECT_MAGE_ARMORY_2) > 0) researchTier = 2;
+
+        return Math.max(buildingLevel, researchTier);
     }
 
     @Override
@@ -122,20 +126,39 @@ public class EntityAIMage extends AbstractEntityAIGuard<JobMage, AbstractBuildin
     protected void atBuildingActions() {
         super.atBuildingActions();
 
-        if (this.worker != null && this.building != null && getMaxAllowedTier() >= 2) {
-            // Retrieve robes for empty or upgradeable armor slots from tower chest
+        if (this.worker != null && this.building != null && this.combatAI != null) {
+            int maxTier = getMaxAllowedTier();
+            var inv = this.worker.getInventoryCitizen();
+            // Retrieve Mana-boosting robes (prioritized) or fallback standard armor from tower chest
             for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                ItemStack current = this.worker.getItemBySlot(slot);
-                int currentTier = ModIronsEquipmentTypes.isRobeItemForSlot(current, slot) ? ModIronsEquipmentTypes.getRobeTier(current) : 0;
-                int maxTier = getMaxAllowedTier();
-                if (currentTier < maxTier) {
+                ItemStack equipped = inv.getArmorInSlot(slot);
+                if (equipped == null || equipped.isEmpty()) {
+                    equipped = this.worker.getItemBySlot(slot);
+                }
+                int bestOwnedScore = this.combatAI.getArmorScore(equipped, slot, maxTier);
+                for (int i = 0; i < inv.getSlots(); i++) {
+                    int s = this.combatAI.getArmorScore(inv.getStackInSlot(i), slot, maxTier);
+                    if (s > bestOwnedScore) {
+                        bestOwnedScore = s;
+                    }
+                }
+                final int threshold = bestOwnedScore;
+                // First try to pull a higher-scoring Magic Robe / Mana Armor from building chest
+                boolean pulledRobe = InventoryUtils.transferXOfFirstSlotInProviderWithIntoNextFreeSlotInItemHandler(
+                        this.building,
+                        stack -> ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)
+                                && this.combatAI.getArmorScore(stack, slot, maxTier) > threshold,
+                        1,
+                        inv
+                );
+                // If no Magic Robe was pulled and the Mage does not yet have a Magic Robe for this slot,
+                // pull any higher-scoring standard armor matching the Guard Tower tier as fallback
+                if (!pulledRobe && threshold < 1000) {
                     InventoryUtils.transferXOfFirstSlotInProviderWithIntoNextFreeSlotInItemHandler(
                             this.building,
-                            stack -> ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)
-                                    && ModIronsEquipmentTypes.getRobeTier(stack) <= maxTier
-                                    && ModIronsEquipmentTypes.getRobeTier(stack) > currentTier,
+                            stack -> this.combatAI.getArmorScore(stack, slot, maxTier) > threshold,
                             1,
-                            this.worker.getInventoryCitizen()
+                            inv
                     );
                 }
             }

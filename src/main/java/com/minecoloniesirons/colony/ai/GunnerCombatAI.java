@@ -9,6 +9,7 @@ import com.minecolonies.core.entity.ai.workers.guard.RangeCombatAI;
 import com.minecolonies.core.entity.citizen.EntityCitizen;
 import com.minecolonies.core.util.citizenutils.CitizenItemUtils;
 import com.minecoloniesirons.colony.equipment.ModIronsEquipmentTypes;
+import io.redspace.irons_artifice.item.BulletContainerItem;
 import io.redspace.irons_artifice.item.FireOutcome;
 import io.redspace.irons_artifice.item.GunItem;
 import io.redspace.irons_artifice.item.GunplayManager;
@@ -22,6 +23,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import com.minecolonies.core.entity.pathfinding.PathingOptions;
+import com.minecolonies.core.entity.pathfinding.navigation.MinecoloniesAdvancedPathNavigate;
+import com.minecolonies.core.entity.pathfinding.pathjobs.PathJobMoveAwayFromLocation;
+import com.minecolonies.core.entity.pathfinding.pathresults.PathResult;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -77,13 +83,20 @@ public class GunnerCombatAI extends RangeCombatAI {
 
     /**
      * Checks if citizen currently carries firearm ammunition in their inventory.
+     * Supports loose bullets (irons_artifice:bullet) and filled bullet pouches/boxes (BulletContainerItem).
      */
     public boolean hasAmmo() {
         if (this.user == null) return false;
         var inv = this.user.getInventoryCitizen();
         for (int i = 0; i < inv.getSlots(); i++) {
             ItemStack stack = inv.getStackInSlot(i);
-            if (!stack.isEmpty() && ModIronsEquipmentTypes.isAmmoItem(stack)) {
+            if (stack.isEmpty()) continue;
+
+            if (stack.getItem() instanceof BulletContainerItem) {
+                if (BulletContainerItem.count(stack) > 0) {
+                    return true;
+                }
+            } else if (ModIronsEquipmentTypes.isAmmoItem(stack)) {
                 return true;
             }
         }
@@ -92,17 +105,35 @@ public class GunnerCombatAI extends RangeCombatAI {
 
     /**
      * Consumes 1 bullet from citizen inventory when loaded into a firearm.
+     * Priority 1: Loose bullets are shrunk by 1.
+     * Priority 2: Bullet boxes (BulletContainerItem) are drained by 1 without destroying the box!
      */
     public boolean consumeBullet() {
         if (this.user == null) return false;
         var inv = this.user.getInventoryCitizen();
+
+        // 1. Consume loose bullets first
         for (int i = 0; i < inv.getSlots(); i++) {
             ItemStack stack = inv.getStackInSlot(i);
-            if (!stack.isEmpty() && ModIronsEquipmentTypes.isAmmoItem(stack)) {
+            if (!stack.isEmpty() && !(stack.getItem() instanceof BulletContainerItem) && ModIronsEquipmentTypes.isAmmoItem(stack)) {
                 stack.shrink(1);
                 return true;
             }
         }
+
+        // 2. If no loose bullets, drain 1 bullet from a bullet box without consuming the container
+        for (int i = 0; i < inv.getSlots(); i++) {
+            ItemStack stack = inv.getStackInSlot(i);
+            if (!stack.isEmpty() && stack.getItem() instanceof BulletContainerItem) {
+                if (BulletContainerItem.count(stack) > 0) {
+                    int drained = BulletContainerItem.drain(stack, 1);
+                    if (drained > 0) {
+                        return true;
+                    }
+                }
+            }
+        }
+
         return false;
     }
 
@@ -185,6 +216,46 @@ public class GunnerCombatAI extends RangeCombatAI {
     }
 
     @Override
+    protected PathResult moveInAttackPosition(LivingEntity target) {
+        if (this.user == null || target == null || !target.isAlive()) {
+            return null;
+        }
+
+        double distSq = this.user.distanceToSqr(target);
+        boolean hasLos = this.user.getSensing().hasLineOfSight(target);
+
+        // 1. KITING: If enemy gets dangerously close (< 8 blocks, distSq < 64.0),
+        // Gunner immediately kites backward to reload and shoot safely!
+        if (distSq < 64.0D) {
+            int followRange = (int) this.user.getAttributeValue(Attributes.FOLLOW_RANGE);
+            PathJobMoveAwayFromLocation pathJob = new PathJobMoveAwayFromLocation(
+                    this.user.level(),
+                    this.user.blockPosition(),
+                    target.blockPosition(),
+                    12,
+                    followRange,
+                    this.user
+            );
+            PathingOptions options = new PathingOptions();
+            options.setEnterDoors(true);
+            pathJob.setPathingOptions(options);
+            return ((MinecoloniesAdvancedPathNavigate) this.user.getNavigation())
+                    .setPathJob(pathJob, null, getCombatMovementSpeed(), true);
+        }
+
+        // 2. TACTICAL HOLD: If in comfortable firearm range (8 - 18 blocks) AND has line of sight,
+        // STOP moving completely! Do NOT charge into melee!
+        if (distSq <= 324.0D && hasLos) {
+            this.user.getNavigation().stop();
+            return null;
+        }
+
+        // 3. RE-ENGAGE: Target is too far (> 18 blocks) or obscured behind walls,
+        // navigate to an open firing position using standard ranged pathing.
+        return super.moveInAttackPosition(target);
+    }
+
+    @Override
     protected int getAttackDelay() {
         if (this.isReloading) {
             this.isReloading = false;
@@ -254,6 +325,11 @@ public class GunnerCombatAI extends RangeCombatAI {
         this.user.setYHeadRot(yaw);
         this.user.setYBodyRot(yaw);
         this.user.setXRot(pitch);
+
+        // Hold ground while aiming and firing so Gunner doesn't run into melee
+        if (this.user.distanceToSqr(target) <= 324.0D && this.user.getSensing().hasLineOfSight(target)) {
+            this.user.getNavigation().stop();
+        }
 
         // Check gun magazine: replenish from citizen inventory if needed
         int currentMag = MagazineContents.get(weapon).count();

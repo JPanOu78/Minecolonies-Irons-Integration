@@ -2,12 +2,20 @@
   "branch": "minecolonies:combat",
   "costs": [
     {
-      "count": 256,
+      "count": 384,
       "item": "irons_spellbooks:arcane_essence"
     },
     {
       "count": 4,
       "item": "minecraft:netherite_ingot"
+    },
+    {
+      "count": 2,
+      "item": "minecraft:nether_star"
+    },
+    {
+      "count": 16,
+      "item": "minecraft:ender_eye"
     }
   ],
   "effects": [
@@ -16,7 +24,7 @@
       "level": 1
     }
   ],
-  "icon": "minecraft:netherite_ingot",
+  "icon": "irons_spellbooks:diamond_spell_book",
   "parentResearch": "minecolonies:combat/mage_armory_4",
   "requirements": [
     {
@@ -29,4 +37,3 @@
   "sortOrder": 3,
   "subtitle": "com.minecolonies.research.combat.mage_armory_5.subtitle"
 }
-

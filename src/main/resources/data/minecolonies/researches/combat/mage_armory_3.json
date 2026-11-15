@@ -2,7 +2,7 @@
   "branch": "minecolonies:combat",
   "costs": [
     {
-      "count": 64,
+      "count": 96,
       "item": "irons_spellbooks:arcane_essence"
     },
     {
@@ -10,8 +10,16 @@
       "item": "minecraft:iron_block"
     },
     {
-      "count": 16,
+      "count": 32,
       "item": "minecraft:gold_ingot"
+    },
+    {
+      "count": 16,
+      "item": "minecraft:blaze_powder"
+    },
+    {
+      "count": 16,
+      "item": "minecraft:book"
     }
   ],
   "effects": [
@@ -20,7 +28,7 @@
       "level": 1
     }
   ],
-  "icon": "minecraft:blaze_powder",
+  "icon": "irons_spellbooks:iron_spell_book",
   "parentResearch": "minecolonies:combat/mage_armory_2",
   "requirements": [
     {
@@ -33,4 +41,3 @@
   "sortOrder": 3,
   "subtitle": "com.minecolonies.research.combat.mage_armory_3.subtitle"
 }
-
