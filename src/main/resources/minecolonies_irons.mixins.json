@@ -4,9 +4,12 @@
   "package": "com.minecoloniesirons.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractBuildingMixin",
+    "AbstractRequestMixin",
     "GuardGearMixin",
     "EquipmentTypeEntryMixin",
-    "AbstractEntityAIFightMixin"
+    "AbstractEntityAIFightMixin",
+    "ContainerCitizenInventoryArmorSlotMixin"
   ],
   "client": [
     "WindowHireWorkerMixin",

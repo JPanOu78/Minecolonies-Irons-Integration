@@ -5,6 +5,10 @@
   "com.minecolonies_irons.coremod.gui.workerhuts.mage": "Mage",
   "com.minecolonies_irons.equipment.gun": "Firearm",
   "com.minecolonies_irons.equipment.spell_focus": "Spell Focus / Staff",
+  "com.minecolonies_irons.equipment.mage_helmet": "Mage Hat",
+  "com.minecolonies_irons.equipment.mage_chestplate": "Mage Robe",
+  "com.minecolonies_irons.equipment.mage_leggings": "Mage Leggings",
+  "com.minecolonies_irons.equipment.mage_boots": "Mage Boots",
 
   "minecolonies:gunner.job.desc": "Equipped with firearms from Iron's Artifice. Delivers devastating ranged volleys and kites enemies.",
   "minecolonies:mage.job.desc": "Harnesses arcane arts from Iron's Spells. Casts offensive and supportive spells to protect the colony.",
@@ -14,12 +18,12 @@
   "com.minecolonies.research.effects.gunner.description": "Unlocks Gunner Guard in Guard Towers and permits Tier 1 firearms (Flintlock Pistol, Blackpowder Revolver, Six Shooter).",
 
   "com.minecolonies.research.combat.gunner_armory_2.name": "Arsenal Expansion",
-  "com.minecolonies.research.combat.gunner_armory_2.subtitle": "Equip colony gunners with military longarms.",
-  "com.minecolonies.research.effects.gunner_armory_2.description": "Permits Tier 2 firearms: Muskets and Blunderbusses.",
+  "com.minecolonies.research.combat.gunner_armory_2.subtitle": "Train gunners in powder conservation and ammo management.",
+  "com.minecolonies.research.effects.gunner_armory_2.description": "Grants Gunners a 25% chance to not consume ammunition when firing.",
 
   "com.minecolonies.research.combat.gunner_armory_3.name": "Heavy Firepower",
-  "com.minecolonies.research.combat.gunner_armory_3.subtitle": "Harness high-precision mechanisms and devastating munitions.",
-  "com.minecolonies.research.effects.gunner_armory_3.description": "Permits Tier 3 firearms: Arquebuses and Clockwork Rifles.",
+  "com.minecolonies.research.combat.gunner_armory_3.subtitle": "Master munitions efficiency for maximum ammunition conservation.",
+  "com.minecolonies.research.effects.gunner_armory_3.description": "Increases Gunner ammo conservation chance to 50% when firing.",
 
   "com.minecolonies.research.combat.gunner_armory_4.name": "Recoil Stabilization",
   "com.minecolonies.research.combat.gunner_armory_4.subtitle": "Dampen firearm recoil for higher fire rate and stopping power.",
@@ -50,20 +54,20 @@
   "com.minecolonies.research.effects.mage.description": "Unlocks Mage Guard in Guard Towers and permits Tier 1 spell tools. Mages inherently know Tier 1 spells (Magic Missile, Firebolt, Icicle, Firecracker, Volt Strike) without needing scrolls.",
 
   "com.minecolonies.research.combat.mage_armory_2.name": "Apprentice Armory & Grimoire",
-  "com.minecolonies.research.combat.mage_armory_2.subtitle": "Supply sturdier tomes, unlock magic robes, and inscribe Tier 2 innate spells.",
-  "com.minecolonies.research.effects.mage_armory_2.description": "Permits Tier 2 spell tools, unlocks Magic Robes (Wandering Magician, Wizard) with school buffs, and enables Mages holding any spellbook to cast Tier 2 spells (Ray of Frost, Guiding Bolt, Ice Spikes, Ball Lightning, Heal, Oakskin) inherently.",
+  "com.minecolonies.research.combat.mage_armory_2.subtitle": "Supply sturdier tomes and inscribe Tier 2 innate spells.",
+  "com.minecolonies.research.effects.mage_armory_2.description": "Enables Mages holding any spellbook to cast Tier 2 spells (Ray of Frost, Guiding Bolt, Ice Spikes, Ball Lightning, Heal, Oakskin) inherently with school buffs.",
 
   "com.minecolonies.research.combat.mage_armory_3.name": "Elemental Armory & Grimoire",
-  "com.minecolonies.research.combat.mage_armory_3.subtitle": "Channel primal energies with elemental robes, Tier 3 tools, and Tier 3 innate spells.",
-  "com.minecolonies.research.effects.mage_armory_3.description": "Permits Tier 3 spell tools, Elemental Robes (Pyromancer, Cryomancer, Electromancer, Priest), and enables Mages to inherently cast Tier 3 spells (Blood Needles, Ice Tomb, Flaming Barrage, Echoing Strikes, Gluttony, Touch Dig).",
+  "com.minecolonies.research.combat.mage_armory_3.subtitle": "Channel primal energies with Tier 3 innate spells.",
+  "com.minecolonies.research.effects.mage_armory_3.description": "Enables Mages to inherently cast Tier 3 spells (Blood Needles, Ice Tomb, Flaming Barrage, Echoing Strikes, Gluttony, Touch Dig).",
 
   "com.minecolonies.research.combat.mage_armory_4.name": "High Sorcery Armory & Grimoire",
-  "com.minecolonies.research.combat.mage_armory_4.subtitle": "Unlock high sorcery robes, advanced grimoires, and Tier 4 innate spells.",
-  "com.minecolonies.research.effects.mage_armory_4.description": "Permits Tier 4 spell tools, High Sorcery Robes (Cultist, Plagued, Shadowwalker, Archevoker), and enables Mages to inherently cast Tier 4 spells (Chain Lightning, Lob Creeper, Blood Slash, Wither Skull, Aspect of the Spider).",
+  "com.minecolonies.research.combat.mage_armory_4.subtitle": "Unlock advanced grimoires and Tier 4 innate spells.",
+  "com.minecolonies.research.effects.mage_armory_4.description": "Enables Mages to inherently cast Tier 4 spells (Chain Lightning, Lob Creeper, Blood Slash, Wither Skull, Aspect of the Spider).",
 
   "com.minecolonies.research.combat.mage_armory_5.name": "Eldritch Armory & Archmage Grimoire",
-  "com.minecolonies.research.combat.mage_armory_5.subtitle": "Harness netherite relics, forbidden power, and Tier 5 ultimate innate spells.",
-  "com.minecolonies.research.effects.mage_armory_5.description": "Permits Tier 5 spell tools, Netherite Mage Robes, and enables Mages to inherently cast all Tier 5 ultimate spells (Sunbeam, Frostbite, Lightning Bolt, Eldritch Blast, Abyssal Shroud).",
+  "com.minecolonies.research.combat.mage_armory_5.subtitle": "Harness forbidden power and Tier 5 ultimate innate spells.",
+  "com.minecolonies.research.effects.mage_armory_5.description": "Enables Mages to inherently cast all Tier 5 ultimate spells (Sunbeam, Frostbite, Lightning Bolt, Eldritch Blast, Abyssal Shroud).",
 
   "com.minecolonies.research.combat.mage_focus_1.name": "Mana Focus I",
   "com.minecolonies.research.combat.mage_focus_1.subtitle": "Meditation techniques to concentrate internal magical reserves.",

@@ -56,15 +56,23 @@ import java.util.function.Supplier;
  */
 public class MageCombatAI extends RangeCombatAI {
 
-    public static final ResourceLocation EFFECT_MAGE = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage");
-    public static final ResourceLocation EFFECT_MAGE_ARMORY_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_2");
-    public static final ResourceLocation EFFECT_MAGE_ARMORY_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_3");
-    public static final ResourceLocation EFFECT_MAGE_ARMORY_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_4");
-    public static final ResourceLocation EFFECT_MAGE_ARMORY_5 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_5");
-    public static final ResourceLocation EFFECT_MAGE_DAMAGE_1 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_1");
-    public static final ResourceLocation EFFECT_MAGE_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_2");
-    public static final ResourceLocation EFFECT_MAGE_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_3");
-    public static final ResourceLocation EFFECT_MAGE_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_4");
+    public static final ResourceLocation EFFECT_MAGE = ModIronsEquipmentTypes.EFFECT_MAGE;
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_2 = ModIronsEquipmentTypes.EFFECT_MAGE_ARMORY_2;
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_3 = ModIronsEquipmentTypes.EFFECT_MAGE_ARMORY_3;
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_4 = ModIronsEquipmentTypes.EFFECT_MAGE_ARMORY_4;
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_5 = ModIronsEquipmentTypes.EFFECT_MAGE_ARMORY_5;
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_1 = ModIronsEquipmentTypes.EFFECT_MAGE_DAMAGE_1;
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_2 = ModIronsEquipmentTypes.EFFECT_MAGE_DAMAGE_2;
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_3 = ModIronsEquipmentTypes.EFFECT_MAGE_DAMAGE_3;
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_4 = ModIronsEquipmentTypes.EFFECT_MAGE_DAMAGE_4;
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_2 = ModIronsEquipmentTypes.RESEARCH_MAGE_ARMORY_2;
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_3 = ModIronsEquipmentTypes.RESEARCH_MAGE_ARMORY_3;
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_4 = ModIronsEquipmentTypes.RESEARCH_MAGE_ARMORY_4;
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_5 = ModIronsEquipmentTypes.RESEARCH_MAGE_ARMORY_5;
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_1 = ModIronsEquipmentTypes.RESEARCH_MAGE_DAMAGE_1;
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_2 = ModIronsEquipmentTypes.RESEARCH_MAGE_DAMAGE_2;
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_3 = ModIronsEquipmentTypes.RESEARCH_MAGE_DAMAGE_3;
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_4 = ModIronsEquipmentTypes.RESEARCH_MAGE_DAMAGE_4;
     public static final ResourceLocation MAGE_FOCUS_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath("minecolonies_irons", "mage_focus_damage_bonus");
 
     // 5 Tiers of Innate Spells (unlocked by colony research, castable without scrolls)
@@ -316,35 +324,23 @@ public class MageCombatAI extends RangeCombatAI {
     }
 
     /**
-     * Calculates an armor priority score:
-     * - Magic Robes / Mana Armor: 1000 + (tier * 100) + mana/spell bonus (always prioritized over vanilla/metal armor)
-     * - Standard Armor: tier * 10 + defense (fallback when no magic robe is owned)
+     * Calculates an armor priority score for Mages:
+     * - Strictly restricted exclusively to Magic Robes / Mana Armor from Iron's Spells:
+     *   1000 + (tier * 100) + mana/spell bonus
+     * - Standard vanilla / metal armor always scores 0 (Mages never wear non-magic armor).
      */
     public int getArmorScore(ItemStack stack, EquipmentSlot slot, int maxAllowedTier) {
         if (stack == null || stack.isEmpty()) return 0;
 
-        // Check if item fits the target slot
-        if (stack.getItem() instanceof ArmorItem armorItem) {
-            if (armorItem.getEquipmentSlot() != slot) return 0;
-        } else if (!ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) {
+        // Strictly check that item is a valid Iron's Spells robe/magic armor for this slot
+        if (!ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) {
             return 0;
         }
 
-        // Priority 1: Magic Robes / Mana armor (Score: 1000+)
-        if (ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) {
-            int robeTier = ModIronsEquipmentTypes.getRobeTier(stack);
-            int manaBonus = ModIronsEquipmentTypes.getManaAndSpellScoreBonus(stack);
-            if (robeTier <= Math.max(2, maxAllowedTier)) {
-                return 1000 + (robeTier * 100) + manaBonus;
-            }
-            return 0;
-        }
-
-        // Priority 2: Standard Armor (Leather, Gold, Chain, Iron, Diamond, Netherite)
-        int armorLevel = ItemStackUtils.getArmorLevel(stack);
-        if (armorLevel <= maxAllowedTier) {
-            int defense = (stack.getItem() instanceof ArmorItem a) ? a.getDefense() : 0;
-            return Math.max(1, (armorLevel * 10) + defense);
+        int robeTier = ModIronsEquipmentTypes.getRobeTier(stack);
+        int manaBonus = ModIronsEquipmentTypes.getManaAndSpellScoreBonus(stack);
+        if (robeTier <= maxAllowedTier) {
+            return 1000 + (robeTier * 100) + manaBonus;
         }
         return 0;
     }
@@ -390,16 +386,7 @@ public class MageCombatAI extends RangeCombatAI {
             buildingLevel = Math.max(1, this.user.getCitizenData().getWorkBuilding().getBuildingLevel());
         }
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return buildingLevel;
-
-        int researchTier = 1;
-        IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
-        if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_5) > 0) researchTier = 5;
-        else if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_4) > 0) researchTier = 4;
-        else if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_3) > 0) researchTier = 3;
-        else if (rem.getEffectStrength(EFFECT_MAGE_ARMORY_2) > 0) researchTier = 2;
-
-        return Math.max(buildingLevel, researchTier);
+        return ModIronsEquipmentTypes.getMageMaxTier(colony, buildingLevel);
     }
 
     public int getUnlockedSpellTier() {
@@ -429,12 +416,11 @@ public class MageCombatAI extends RangeCombatAI {
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
         if (colony == null) return 0.0F;
 
-        IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
         float bonus = 0.0F;
-        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_1) > 0) bonus += 0.10F;
-        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_2) > 0) bonus += 0.10F;
-        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_3) > 0) bonus += 0.10F;
-        if (rem.getEffectStrength(EFFECT_MAGE_DAMAGE_4) > 0) bonus += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_MAGE_DAMAGE_1, EFFECT_MAGE_DAMAGE_1)) bonus += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_MAGE_DAMAGE_2, EFFECT_MAGE_DAMAGE_2)) bonus += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_MAGE_DAMAGE_3, EFFECT_MAGE_DAMAGE_3)) bonus += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_MAGE_DAMAGE_4, EFFECT_MAGE_DAMAGE_4)) bonus += 0.10F;
         return bonus;
     }
 

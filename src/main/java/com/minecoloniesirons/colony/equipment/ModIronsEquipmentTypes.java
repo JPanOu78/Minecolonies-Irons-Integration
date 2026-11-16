@@ -1,7 +1,14 @@
 package com.minecoloniesirons.colony.equipment;
 
+import com.minecolonies.api.colony.ICitizen;
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.ICitizenDataView;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.equipment.ModEquipmentTypes;
 import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.apiimp.CommonMinecoloniesAPIImpl;
+import com.minecoloniesirons.colony.jobs.JobMage;
+import com.minecoloniesirons.colony.jobs.ModIronsJobs;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +36,47 @@ public final class ModIronsEquipmentTypes {
     public static final TagKey<Item> TAG_IRONS_STAFF = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "staff"));
     public static final TagKey<Item> TAG_CURIOS_SPELLBOOK = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("curios", "spellbook"));
 
+    // Research Node IDs (University Research Tree)
+    public static final ResourceLocation RESEARCH_MAGE = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage");
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_armory_2");
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_armory_3");
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_armory_4");
+    public static final ResourceLocation RESEARCH_MAGE_ARMORY_5 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_armory_5");
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_1 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_focus_1");
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_focus_2");
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_focus_3");
+    public static final ResourceLocation RESEARCH_MAGE_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/mage_focus_4");
+
+    public static final ResourceLocation EFFECT_MAGE = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage");
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_2");
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_3");
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_4");
+    public static final ResourceLocation EFFECT_MAGE_ARMORY_5 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_armory_5");
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_1 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_1");
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_2");
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_3");
+    public static final ResourceLocation EFFECT_MAGE_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/mage_damage_4");
+
+    public static final ResourceLocation RESEARCH_GUNNER = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner");
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_armory_2");
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_armory_3");
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_armory_4");
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_5 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_armory_5");
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_1 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_practice_1");
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_practice_2");
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_practice_3");
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "combat/gunner_practice_4");
+
+    public static final ResourceLocation EFFECT_GUNNER = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner");
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_2");
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_3");
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_4");
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_5 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_5");
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_1 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_1");
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_2");
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_3");
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_4");
+
     public static final DeferredRegister<EquipmentTypeEntry> DEFERRED_REGISTER =
             DeferredRegister.create(CommonMinecoloniesAPIImpl.EQUIPMENT_TYPES, MODID);
 
@@ -51,6 +99,57 @@ public final class ModIronsEquipmentTypes {
                             .setEquipmentLevel((stack, entry) -> getSpellItemLevel(stack))
                             .build()
             );
+
+    public static final DeferredHolder<EquipmentTypeEntry, EquipmentTypeEntry> MAGE_HELMET =
+            DEFERRED_REGISTER.register("mage_helmet", () ->
+                    new EquipmentTypeEntry.Builder()
+                            .setRegistryName(ResourceLocation.fromNamespaceAndPath(MODID, "mage_helmet"))
+                            .setDisplayName(Component.translatable("com.minecolonies_irons.equipment.mage_helmet"))
+                            .setIsEquipment((stack, entry) -> isRobeItemForSlot(stack, EquipmentSlot.HEAD))
+                            .setEquipmentLevel((stack, entry) -> getRobeTier(stack))
+                            .build()
+            );
+
+    public static final DeferredHolder<EquipmentTypeEntry, EquipmentTypeEntry> MAGE_CHESTPLATE =
+            DEFERRED_REGISTER.register("mage_chestplate", () ->
+                    new EquipmentTypeEntry.Builder()
+                            .setRegistryName(ResourceLocation.fromNamespaceAndPath(MODID, "mage_chestplate"))
+                            .setDisplayName(Component.translatable("com.minecolonies_irons.equipment.mage_chestplate"))
+                            .setIsEquipment((stack, entry) -> isRobeItemForSlot(stack, EquipmentSlot.CHEST))
+                            .setEquipmentLevel((stack, entry) -> getRobeTier(stack))
+                            .build()
+            );
+
+    public static final DeferredHolder<EquipmentTypeEntry, EquipmentTypeEntry> MAGE_LEGGINGS =
+            DEFERRED_REGISTER.register("mage_leggings", () ->
+                    new EquipmentTypeEntry.Builder()
+                            .setRegistryName(ResourceLocation.fromNamespaceAndPath(MODID, "mage_leggings"))
+                            .setDisplayName(Component.translatable("com.minecolonies_irons.equipment.mage_leggings"))
+                            .setIsEquipment((stack, entry) -> isRobeItemForSlot(stack, EquipmentSlot.LEGS))
+                            .setEquipmentLevel((stack, entry) -> getRobeTier(stack))
+                            .build()
+            );
+
+    public static final DeferredHolder<EquipmentTypeEntry, EquipmentTypeEntry> MAGE_BOOTS =
+            DEFERRED_REGISTER.register("mage_boots", () ->
+                    new EquipmentTypeEntry.Builder()
+                            .setRegistryName(ResourceLocation.fromNamespaceAndPath(MODID, "mage_boots"))
+                            .setDisplayName(Component.translatable("com.minecolonies_irons.equipment.mage_boots"))
+                            .setIsEquipment((stack, entry) -> isRobeItemForSlot(stack, EquipmentSlot.FEET))
+                            .setEquipmentLevel((stack, entry) -> getRobeTier(stack))
+                            .build()
+            );
+
+    /**
+     * Checks if the given EquipmentTypeEntry is one of the Mage Robe equipment types.
+     */
+    public static boolean isMageRobeEquipmentType(EquipmentTypeEntry entry) {
+        if (entry == null) return false;
+        return entry.equals(MAGE_HELMET.get())
+                || entry.equals(MAGE_CHESTPLATE.get())
+                || entry.equals(MAGE_LEGGINGS.get())
+                || entry.equals(MAGE_BOOTS.get());
+    }
 
     /**
      * Checks if the stack is a valid firearm from Iron's Arms 'n Artifice.
@@ -152,6 +251,40 @@ public final class ModIronsEquipmentTypes {
         if (bookItem != null && bookItem != Items.AIR) {
             return new ItemStack(bookItem);
         }
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * Returns the preferred item stack to request for a Mage Robe armor slot.
+     * Requests Iron's Spells Wandering Magician armor piece as the standard baseline robe.
+     */
+    public static ItemStack getMageRobeRequestStack(EquipmentSlot slot) {
+        String itemName = switch (slot) {
+            case HEAD -> "wandering_magician_helmet";
+            case CHEST -> "wandering_magician_chestplate";
+            case LEGS -> "wandering_magician_leggings";
+            case FEET -> "wandering_magician_boots";
+            default -> "wandering_magician_chestplate";
+        };
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("irons_spellbooks", itemName);
+        Item item = BuiltInRegistries.ITEM.get(id);
+        if (item != null && item != Items.AIR) {
+            return new ItemStack(item);
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * Returns the example item stack to request for a given equipment type.
+     */
+    public static ItemStack getExampleRequestStack(EquipmentTypeEntry tool) {
+        if (tool == null) return ItemStack.EMPTY;
+        if (tool.equals(SPELL_FOCUS.get())) return getSpellFocusRequestStack();
+        if (tool.equals(GUN.get())) return getGunRequestStack();
+        if (tool.equals(MAGE_HELMET.get())) return getMageRobeRequestStack(EquipmentSlot.HEAD);
+        if (tool.equals(MAGE_CHESTPLATE.get())) return getMageRobeRequestStack(EquipmentSlot.CHEST);
+        if (tool.equals(MAGE_LEGGINGS.get())) return getMageRobeRequestStack(EquipmentSlot.LEGS);
+        if (tool.equals(MAGE_BOOTS.get())) return getMageRobeRequestStack(EquipmentSlot.FEET);
         return ItemStack.EMPTY;
     }
 
@@ -346,10 +479,13 @@ public final class ModIronsEquipmentTypes {
         if (stack.isEmpty()) return false;
         ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key.getNamespace().equals("irons_spellbooks")) {
+            if (stack.getItem() instanceof ArmorItem) {
+                return true;
+            }
             String path = key.getPath();
-            if (path.endsWith("_helmet") || path.endsWith("_chestplate")
-                    || path.endsWith("_leggings") || path.endsWith("_boots")
-                    || path.endsWith("_hat") || path.endsWith("_crown")) {
+            if (path.contains("armor") || path.contains("robe") || path.contains("hat")
+                    || path.contains("hood") || path.contains("boots") || path.contains("helmet")
+                    || path.contains("chestplate") || path.contains("leggings") || path.contains("crown")) {
                 return true;
             }
         }
@@ -366,10 +502,10 @@ public final class ModIronsEquipmentTypes {
         }
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         return switch (slot) {
-            case HEAD -> path.endsWith("_helmet") || path.endsWith("_hat") || path.endsWith("_crown");
-            case CHEST -> path.endsWith("_chestplate");
-            case LEGS -> path.endsWith("_leggings");
-            case FEET -> path.endsWith("_boots");
+            case HEAD -> path.endsWith("_helmet") || path.endsWith("_hat") || path.endsWith("_crown") || path.contains("crown");
+            case CHEST -> path.endsWith("_chestplate") || path.contains("chestplate");
+            case LEGS -> path.endsWith("_leggings") || path.contains("leggings");
+            case FEET -> path.endsWith("_boots") || path.contains("boots");
             default -> false;
         };
     }
@@ -377,7 +513,7 @@ public final class ModIronsEquipmentTypes {
     /**
      * Returns the armor tier of the robe (Tier 1 to 5).
      * Tier 1: Wandering Magician, Pumpkin
-     * Tier 2: Wizard Robe, Tarnished Crown, Speed Boots
+     * Tier 2: Wizard Robe, Tarnished Crown, Boots of Speed
      * Tier 3: School Robes (Pyromancer, Cryomancer, Electromancer, Priest)
      * Tier 4: Boss / Advanced Robes (Cultist, Plagued, Shadowwalker, Archevoker, Infernal, Paladin)
      * Tier 5: Netherite Battlemage
@@ -390,7 +526,7 @@ public final class ModIronsEquipmentTypes {
                 || path.contains("archevoker") || path.contains("infernal") || path.contains("paladin")) return 4;
         if (path.contains("pyromancer") || path.contains("cryomancer") || path.contains("electromancer")
                 || path.contains("priest")) return 3;
-        if (path.contains("wizard") || path.contains("tarnished") || path.contains("speed_boots")) return 2;
+        if (path.contains("wizard") || path.contains("tarnished") || path.contains("boots_of_speed") || path.contains("speed_boots")) return 2;
         if (path.contains("wandering_magician") || path.contains("pumpkin")) return 1;
         return 2;
     }
@@ -410,6 +546,97 @@ public final class ModIronsEquipmentTypes {
         if (path.contains("archevoker") || path.contains("plagued")) return MageRobeSchool.EVOCATION;
         if (path.contains("shadowwalker")) return MageRobeSchool.ENDER;
         return MageRobeSchool.ARCANE;
+    }
+
+    /**
+     * Checks if the given equipment type entry matches the specified armor EquipmentSlot,
+     * covering both modded Mage Robes and vanilla armor types.
+     */
+    public static boolean isMatchingSlotEquipmentType(EquipmentTypeEntry eq, EquipmentSlot slot) {
+        if (eq == null || slot == null) return false;
+        if (slot == EquipmentSlot.HEAD) {
+            if (eq.equals(MAGE_HELMET.get()) || eq.equals(ModEquipmentTypes.helmet.get())) return true;
+        } else if (slot == EquipmentSlot.CHEST) {
+            if (eq.equals(MAGE_CHESTPLATE.get()) || eq.equals(ModEquipmentTypes.chestplate.get())) return true;
+        } else if (slot == EquipmentSlot.LEGS) {
+            if (eq.equals(MAGE_LEGGINGS.get()) || eq.equals(ModEquipmentTypes.leggings.get())) return true;
+        } else if (slot == EquipmentSlot.FEET) {
+            if (eq.equals(MAGE_BOOTS.get()) || eq.equals(ModEquipmentTypes.boots.get())) return true;
+        }
+        if (eq.getRegistryName() != null) {
+            String path = eq.getRegistryName().getPath().toLowerCase();
+            return switch (slot) {
+                case HEAD -> path.contains("helmet") || path.contains("hat");
+                case CHEST -> path.contains("chestplate") || path.contains("robe");
+                case LEGS -> path.contains("leggings");
+                case FEET -> path.contains("boots");
+                default -> false;
+            };
+        }
+        return false;
+    }
+
+    /**
+     * Checks if a research is unlocked either via active colony research effect or completed research tree node.
+     */
+    public static boolean hasResearchOrEffect(IColony colony, ResourceLocation researchId, ResourceLocation effectId) {
+        if (colony == null) return false;
+        try {
+            var rm = colony.getResearchManager();
+            if (rm != null) {
+                if (rm.getResearchEffects() != null && rm.getResearchEffects().getEffectStrength(effectId) > 0) {
+                    return true;
+                }
+                if (rm.getResearchTree() != null && rm.getResearchTree().hasCompletedResearch(researchId)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * Calculates the maximum Mage equipment/armor tier (1 to 5) bound directly
+     * to Guard Tower building level (Level 1 to 5), matching standard MineColonies guard tier progression.
+     */
+    public static int getMageMaxTier(IColony colony, int buildingLevel) {
+        return Math.max(1, Math.min(5, buildingLevel));
+    }
+
+    /**
+     * Calculates the maximum Gunner firearm tier (1 to 3) bound directly
+     * to Guard Tower building level (Level 1: Tier 1, Level 2-3: Tier 2, Level 4-5: Tier 3).
+     */
+    public static int getGunnerMaxTier(IColony colony, int buildingLevel) {
+        if (buildingLevel >= 4) return 3;
+        if (buildingLevel >= 2) return 2;
+        return 1;
+    }
+
+    public static int getGunnerMaxTier(IColony colony) {
+        return getGunnerMaxTier(colony, 1);
+    }
+
+    /**
+     * Checks if the given citizen (server ICitizenData or client ICitizenDataView) is assigned to the Mage job.
+     */
+    public static boolean isMageCitizen(ICitizen citizen) {
+        if (citizen == null) return false;
+        if (citizen instanceof ICitizenData data) {
+            if (data.getJob() instanceof JobMage) return true;
+            if (data.getJob() != null && data.getJob().getJobRegistryEntry() == ModIronsJobs.MAGE.get()) return true;
+        }
+        if (citizen instanceof ICitizenDataView dataView) {
+            String job = dataView.getJob();
+            if (job != null && (job.toLowerCase().contains("mage") || job.equals(ModIronsJobs.MAGE_ID.toString()))) {
+                return true;
+            }
+            if (dataView.getJobView() != null && dataView.getJobView().getEntry() == ModIronsJobs.MAGE.get()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ModIronsEquipmentTypes() {}

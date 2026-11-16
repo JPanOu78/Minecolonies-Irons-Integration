@@ -40,15 +40,23 @@ import net.minecraft.world.phys.Vec3;
  */
 public class GunnerCombatAI extends RangeCombatAI {
 
-    public static final ResourceLocation EFFECT_GUNNER = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner");
-    public static final ResourceLocation EFFECT_GUNNER_ARMORY_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_2");
-    public static final ResourceLocation EFFECT_GUNNER_ARMORY_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_3");
-    public static final ResourceLocation EFFECT_GUNNER_ARMORY_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_4");
-    public static final ResourceLocation EFFECT_GUNNER_ARMORY_5 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_armory_5");
-    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_1 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_1");
-    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_2 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_2");
-    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_3 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_3");
-    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_4 = ResourceLocation.fromNamespaceAndPath("minecolonies", "effects/gunner_damage_4");
+    public static final ResourceLocation EFFECT_GUNNER = ModIronsEquipmentTypes.EFFECT_GUNNER;
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_2 = ModIronsEquipmentTypes.EFFECT_GUNNER_ARMORY_2;
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_3 = ModIronsEquipmentTypes.EFFECT_GUNNER_ARMORY_3;
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_4 = ModIronsEquipmentTypes.EFFECT_GUNNER_ARMORY_4;
+    public static final ResourceLocation EFFECT_GUNNER_ARMORY_5 = ModIronsEquipmentTypes.EFFECT_GUNNER_ARMORY_5;
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_1 = ModIronsEquipmentTypes.EFFECT_GUNNER_DAMAGE_1;
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_2 = ModIronsEquipmentTypes.EFFECT_GUNNER_DAMAGE_2;
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_3 = ModIronsEquipmentTypes.EFFECT_GUNNER_DAMAGE_3;
+    public static final ResourceLocation EFFECT_GUNNER_DAMAGE_4 = ModIronsEquipmentTypes.EFFECT_GUNNER_DAMAGE_4;
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_2 = ModIronsEquipmentTypes.RESEARCH_GUNNER_ARMORY_2;
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_3 = ModIronsEquipmentTypes.RESEARCH_GUNNER_ARMORY_3;
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_4 = ModIronsEquipmentTypes.RESEARCH_GUNNER_ARMORY_4;
+    public static final ResourceLocation RESEARCH_GUNNER_ARMORY_5 = ModIronsEquipmentTypes.RESEARCH_GUNNER_ARMORY_5;
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_1 = ModIronsEquipmentTypes.RESEARCH_GUNNER_DAMAGE_1;
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_2 = ModIronsEquipmentTypes.RESEARCH_GUNNER_DAMAGE_2;
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_3 = ModIronsEquipmentTypes.RESEARCH_GUNNER_DAMAGE_3;
+    public static final ResourceLocation RESEARCH_GUNNER_DAMAGE_4 = ModIronsEquipmentTypes.RESEARCH_GUNNER_DAMAGE_4;
 
     private int shotsFiredInVolley = 0;
     private boolean isReloading = false;
@@ -173,13 +181,12 @@ public class GunnerCombatAI extends RangeCombatAI {
 
     public int getMaxAllowedTier() {
         if (this.user == null) return 1;
+        int buildingLevel = 1;
+        if (this.user.getCitizenData() != null && this.user.getCitizenData().getWorkBuilding() != null) {
+            buildingLevel = Math.max(1, this.user.getCitizenData().getWorkBuilding().getBuildingLevel());
+        }
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return 1;
-
-        IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
-        if (rem.getEffectStrength(EFFECT_GUNNER_ARMORY_3) > 0) return 3;
-        if (rem.getEffectStrength(EFFECT_GUNNER_ARMORY_2) > 0) return 2;
-        return 1;
+        return ModIronsEquipmentTypes.getGunnerMaxTier(colony, buildingLevel);
     }
 
     private float getDamageMultiplier() {
@@ -188,26 +195,42 @@ public class GunnerCombatAI extends RangeCombatAI {
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
         if (colony == null) return mult;
 
-        IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
-        if (rem.getEffectStrength(EFFECT_GUNNER_DAMAGE_1) > 0) mult += 0.10F;
-        if (rem.getEffectStrength(EFFECT_GUNNER_DAMAGE_2) > 0) mult += 0.10F;
-        if (rem.getEffectStrength(EFFECT_GUNNER_DAMAGE_3) > 0) mult += 0.10F;
-        if (rem.getEffectStrength(EFFECT_GUNNER_DAMAGE_4) > 0) mult += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_DAMAGE_1, EFFECT_GUNNER_DAMAGE_1)) mult += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_DAMAGE_2, EFFECT_GUNNER_DAMAGE_2)) mult += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_DAMAGE_3, EFFECT_GUNNER_DAMAGE_3)) mult += 0.10F;
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_DAMAGE_4, EFFECT_GUNNER_DAMAGE_4)) mult += 0.10F;
         return mult;
     }
 
     private boolean hasRecoilCompensation() {
         if (this.user == null) return false;
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return false;
-        return colony.getResearchManager().getResearchEffects().getEffectStrength(EFFECT_GUNNER_ARMORY_4) > 0;
+        return ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_ARMORY_4, EFFECT_GUNNER_ARMORY_4);
     }
 
     private boolean hasSpeedloader() {
         if (this.user == null) return false;
         IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return false;
-        return colony.getResearchManager().getResearchEffects().getEffectStrength(EFFECT_GUNNER_ARMORY_5) > 0;
+        return ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_ARMORY_5, EFFECT_GUNNER_ARMORY_5);
+    }
+
+    /**
+     * Calculates the probability (0.0 to 1.0) that a firearm shot will not consume ammunition.
+     * Gunner Armory 2 grants 25% conservation chance.
+     * Gunner Armory 3 grants 50% conservation chance.
+     */
+    public float getAmmoConservationChance() {
+        if (this.user == null) return 0.0F;
+        IColony colony = this.user.getCitizenColonyHandler().getColonyOrRegister();
+        if (colony == null) return 0.0F;
+
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_ARMORY_3, EFFECT_GUNNER_ARMORY_3)) {
+            return 0.50F;
+        }
+        if (ModIronsEquipmentTypes.hasResearchOrEffect(colony, RESEARCH_GUNNER_ARMORY_2, EFFECT_GUNNER_ARMORY_2)) {
+            return 0.25F;
+        }
+        return 0.0F;
     }
 
     @Override
@@ -361,7 +384,20 @@ public class GunnerCombatAI extends RangeCombatAI {
         if (!outcome.fired()) {
             if (outcome == FireOutcome.EMPTY_MAGAZINE && consumeBullet()) {
                 MagazineContents.set(weapon, new MagazineContents(1));
-                GunplayManager.tryFire(this.user, shootDirection);
+                outcome = GunplayManager.tryFire(this.user, shootDirection);
+            }
+        }
+
+        // Ammo conservation check (Gunner Armory 2: 25%, Gunner Armory 3: 50%):
+        // If conservation procs, the fired bullet is not consumed and is refunded back to the magazine.
+        if (outcome.fired()) {
+            float conservationChance = getAmmoConservationChance();
+            if (conservationChance > 0 && this.user.getRandom().nextFloat() < conservationChance) {
+                int capacity = (weapon.getItem() instanceof GunItem gunItem) ? gunItem.magazineCapacity() : 1;
+                int current = MagazineContents.get(weapon).count();
+                if (current < capacity) {
+                    MagazineContents.set(weapon, new MagazineContents(current + 1));
+                }
             }
         }
 

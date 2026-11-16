@@ -23,12 +23,25 @@ public class GuardGearMixin {
         if (stack == null || stack.isEmpty()) {
             return;
         }
+        GuardGear self = (GuardGear) (Object) this;
+
+        // If this GuardGear is specifically for Mage robes, test strictly for magic armor / robes:
+        if (ModIronsEquipmentTypes.isMageRobeEquipmentType(self.getItemNeeded())) {
+            if (self.getItemNeeded().checkIsEquipment(stack)) {
+                int level = self.getItemNeeded().getMiningLevel(stack);
+                cir.setReturnValue(level <= self.getMaxArmorLevel());
+                return;
+            }
+            cir.setReturnValue(false);
+            return;
+        }
+
+        // For non-Mage guards: strictly exclude magic armor
         if (ModIronsEquipmentTypes.isMagicArmor(stack)) {
             cir.setReturnValue(false);
             return;
         }
         if (stack.getItem() instanceof ArmorItem armorItem) {
-            GuardGear self = (GuardGear) (Object) this;
             if (self.getType() == armorItem.getEquipmentSlot()
                     && self.getItemNeeded() != null
                     && self.getItemNeeded().checkIsEquipment(stack)) {

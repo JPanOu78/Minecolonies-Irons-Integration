@@ -1,7 +1,13 @@
 package com.minecoloniesirons.mixin;
 
+import com.google.common.reflect.TypeToken;
+import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.requestsystem.request.RequestState;
+import com.minecolonies.api.colony.requestsystem.requestable.Tool;
 import com.minecolonies.api.entity.ai.statemachine.states.IAIState;
+import com.minecolonies.api.equipment.ModEquipmentTypes;
+import com.minecolonies.api.equipment.registry.EquipmentTypeEntry;
 import com.minecolonies.api.inventory.InventoryCitizen;
 import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.api.util.ItemStackUtils;
@@ -67,6 +73,8 @@ public abstract class AbstractEntityAIFightMixin<J extends AbstractJobGuard<J>, 
         if (!minecolonies_irons$isMage()) {
             minecolonies_irons$pullNonMagicArmorFromBuilding();
             minecolonies_irons$equipBestNonMagicArmor();
+        } else {
+            minecolonies_irons$cleanupMageVanillaRequests();
         }
         minecolonies_irons$syncVisibleArmorSlots();
     }
@@ -79,6 +87,8 @@ public abstract class AbstractEntityAIFightMixin<J extends AbstractJobGuard<J>, 
     private void onPrepareHead(CallbackInfoReturnable<IAIState> cir) {
         if (!minecolonies_irons$isMage()) {
             minecolonies_irons$equipBestNonMagicArmor();
+        } else {
+            minecolonies_irons$cleanupMageVanillaRequests();
         }
         minecolonies_irons$syncVisibleArmorSlots();
     }
@@ -88,6 +98,75 @@ public abstract class AbstractEntityAIFightMixin<J extends AbstractJobGuard<J>, 
         return this.worker != null
                 && this.worker.getCitizenJobHandler() != null
                 && this.worker.getCitizenJobHandler().getColonyJob() instanceof JobMage;
+    }
+
+    /**
+     * Automatically cancels any active or pending open requests created for non-magic vanilla armor
+     * (helmet, chestplate, leggings, boots, shield) by a Mage citizen, purging them from the colony.
+     */
+    @Unique
+    private void minecolonies_irons$cleanupMageVanillaRequests() {
+        if (this.worker == null || this.worker.getCitizenData() == null) {
+            return;
+        }
+        IBuilding workBuilding = this.worker.getCitizenData().getWorkBuilding();
+        if (workBuilding == null) {
+            return;
+        }
+        IColony colony = this.worker.getCitizenColonyHandler().getColonyOrRegister();
+        if (colony == null || colony.getRequestManager() == null) {
+            return;
+        }
+        try {
+            boolean changed = false;
+            var openRequests = workBuilding.getOpenRequests(this.worker.getCitizenData().getId());
+            for (var req : openRequests) {
+                if (req == null) continue;
+                Object rObj = req.getRequest();
+                if (rObj instanceof Tool toolReq) {
+                    EquipmentTypeEntry eq = toolReq.getEquipmentType();
+                    if (eq == null) continue;
+                    EquipmentSlot slot = switch (eq.getRegistryName() != null ? eq.getRegistryName().getPath() : "") {
+                        case "mage_helmet", "helmet" -> EquipmentSlot.HEAD;
+                        case "mage_chestplate", "chestplate" -> EquipmentSlot.CHEST;
+                        case "mage_leggings", "leggings" -> EquipmentSlot.LEGS;
+                        case "mage_boots", "boots" -> EquipmentSlot.FEET;
+                        default -> null;
+                    };
+                    if (slot != null && minecolonies_irons$hasRobeForSlot(slot)) {
+                        colony.getRequestManager().updateRequestState(req.getId(), RequestState.CANCELLED);
+                        changed = true;
+                    } else if (eq.equals(ModEquipmentTypes.shield.get())) {
+                        colony.getRequestManager().updateRequestState(req.getId(), RequestState.CANCELLED);
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) {
+                workBuilding.markDirty();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Unique
+    private boolean minecolonies_irons$hasRobeForSlot(EquipmentSlot slot) {
+        if (this.worker == null) return false;
+        var inv = this.worker.getInventoryCitizen();
+        if (inv != null) {
+            ItemStack equipped = inv.getArmorInSlot(slot);
+            if (equipped != null && !equipped.isEmpty() && ModIronsEquipmentTypes.isRobeItemForSlot(equipped, slot)) {
+                return true;
+            }
+            for (int i = 0; i < inv.getSlots(); i++) {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (stack != null && !stack.isEmpty() && ModIronsEquipmentTypes.isRobeItemForSlot(stack, slot)) {
+                    return true;
+                }
+            }
+        }
+        ItemStack item = this.worker.getItemBySlot(slot);
+        return item != null && !item.isEmpty() && ModIronsEquipmentTypes.isRobeItemForSlot(item, slot);
     }
 
     @Unique

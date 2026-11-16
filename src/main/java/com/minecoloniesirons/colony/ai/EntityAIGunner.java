@@ -43,17 +43,13 @@ public class EntityAIGunner extends AbstractEntityAIGuard<JobGunner, AbstractBui
     }
 
     /**
-     * Determines maximum allowed gun tier (1 to 3) based on colony's unlocked research.
+     * Determines maximum allowed gun tier (1 to 3) based on Guard Tower building level.
      */
     public int getMaxAllowedTier() {
         if (this.worker == null) return 1;
+        int buildingLevel = (this.building != null) ? Math.max(1, this.building.getBuildingLevel()) : 1;
         IColony colony = this.worker.getCitizenColonyHandler().getColonyOrRegister();
-        if (colony == null) return 1;
-
-        IResearchEffectManager rem = colony.getResearchManager().getResearchEffects();
-        if (rem.getEffectStrength(GunnerCombatAI.EFFECT_GUNNER_ARMORY_3) > 0) return 3;
-        if (rem.getEffectStrength(GunnerCombatAI.EFFECT_GUNNER_ARMORY_2) > 0) return 2;
-        return 1;
+        return ModIronsEquipmentTypes.getGunnerMaxTier(colony, buildingLevel);
     }
 
     @Override
