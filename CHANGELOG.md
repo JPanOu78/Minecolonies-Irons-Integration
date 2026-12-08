@@ -1,5 +1,19 @@
 # Changelog - Minecolonies Iron's Integration
 
+## [1.0.3] - Multi-Version Compatibility, Mixin Hardening & Conflict Protection
+
+### Added & Changed
+- **Mod Incompatibility Declaration (`minecoloniesmages`):**
+  - Declared `minecoloniesmages` (Minecolonies Mages) as `type="incompatible"` in `neoforge.mods.toml` with a clear startup explanation so NeoForge cleanly halts and informs users instead of causing overlapping Mage research/equipment conflicts mid-game.
+- **Broader Optional Dependency Version Ranges:**
+  - Expanded optional `irons_spellbooks` and `irons_artifice` dependency version ranges to `[0,)` in `neoforge.mods.toml` for wider cross-version compatibility alongside MineColonies (`[1.0,)`).
+- **Non-Destructive Barracks/Guard Tower UI Injection:**
+  - Refactored `WindowHireWorkerMixin` from `@Overwrite` to `@Inject(method = "setupJobButtons", at = @At("TAIL"), require = 0)`, dynamically resizing and repositioning job buttons only when more than 4 jobs are visible while preserving compatibility with other mods and future MineColonies updates.
+
+### Fixed
+- **Cross-Version Mixin Resilience:**
+  - Lowered `defaultRequire` to `0` in `minecolonies_irons.mixins.json` and added explicit `require = 0` guards on version-sensitive injectors (`ContainerCitizenInventoryArmorSlotMixin`, `CitizenArmorLayerMixin`, `WindowHireWorkerMixin`) to prevent startup hard crashes across differing MineColonies 1.21.1 builds.
+
 ## [1.0.2-hotfix] - Mage Exclusive Robe Requirement, Instant GUI Request Overrule & Guard Tower Tier Binding
 
 ### Added & Changed

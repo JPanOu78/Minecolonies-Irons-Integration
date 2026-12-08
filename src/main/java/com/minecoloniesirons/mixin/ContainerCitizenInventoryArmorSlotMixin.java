@@ -43,7 +43,7 @@ public abstract class ContainerCitizenInventoryArmorSlotMixin {
      * Allows Mages to equip Iron's Spells magic robes and standard armor according to unlocked research tier
      * and tower level, while strictly preventing non-Mage guards/citizens from equipping magic robes.
      */
-    @Inject(method = "mayPlace(Lnet/minecraft/world/item/ItemStack;)Z", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "mayPlace(Lnet/minecraft/world/item/ItemStack;)Z", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void onMayPlace(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (stack == null || stack.isEmpty()) {
             return;
@@ -88,7 +88,7 @@ public abstract class ContainerCitizenInventoryArmorSlotMixin {
      * immediately cancel or overrule any open request for this armor slot for this citizen,
      * ensuring immediate UI feedback and removal from open requests.
      */
-    @Inject(method = "set(Lnet/minecraft/world/item/ItemStack;)V", at = @At("TAIL"), remap = false)
+    @Inject(method = "set(Lnet/minecraft/world/item/ItemStack;)V", at = @At("TAIL"), remap = false, require = 0)
     private void onSetArmorTail(ItemStack stack, CallbackInfo ci) {
         if (stack == null || stack.isEmpty()) {
             return;

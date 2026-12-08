@@ -21,7 +21,7 @@ import software.bernie.geckolib.animatable.GeoItem;
 public abstract class CitizenArmorLayerMixin {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    @Inject(method = "renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lcom/minecolonies/api/entity/citizen/AbstractEntityCitizen;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;Lcom/minecolonies/api/colony/ICitizenDataView;)V", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lcom/minecolonies/api/entity/citizen/AbstractEntityCitizen;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;Lcom/minecolonies/api/colony/ICitizenDataView;)V", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void onRenderArmorPiece(
             PoseStack poseStack,
             MultiBufferSource bufferSource,
